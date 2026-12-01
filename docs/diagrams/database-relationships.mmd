@@ -1,0 +1,198 @@
+%% Database relationships — MongoDB logical model.
+%% References are ObjectId fields; MongoDB does not enforce foreign keys.
+%% ROUTE_STOPS, PASSENGERS, and SEGMENT_STATES are embedded documents,
+%% shown separately to make the allocation model visible.
+
+erDiagram
+    USERS ||--o{ SESSIONS : "owns"
+    USERS ||--o{ ACCOUNTS : "has"
+    USERS ||--o{ BOOKINGS : "places"
+    USERS ||--o{ EMAIL_DELIVERIES : "receives"
+    USERS |o--o{ AUDIT_EVENTS : "acts in"
+
+    TRAINS ||--o{ ROUTES : "defines"
+    ROUTES ||--|{ ROUTE_STOPS : "embeds"
+    STATIONS ||--o{ ROUTE_STOPS : "referenced by"
+    ROUTES ||--o{ TRIPS : "scheduled as"
+
+    TRIPS ||--|{ SEATS : "owns 100"
+    TRIPS ||--o{ BOOKINGS : "booked on"
+    SEATS ||--|{ SEGMENT_STATES : "embeds"
+    BOOKINGS |o--o{ SEGMENT_STATES : "allocated to"
+    BOOKINGS ||--o{ PASSENGERS : "embeds"
+    BOOKINGS ||--o{ PAYMENTS : "has attempts"
+    BOOKINGS |o--o{ EMAIL_DELIVERIES : "triggers"
+
+    USERS {
+        objectId _id PK
+        string email UK
+        string name
+        bool emailVerified
+        string image
+        string role
+        date createdAt
+        date updatedAt
+    }
+
+    SESSIONS {
+        objectId _id PK
+        objectId userId FK
+        string token UK
+        date expiresAt
+        string ipAddress
+        string userAgent
+        date createdAt
+        date updatedAt
+    }
+
+    ACCOUNTS {
+        objectId _id PK
+        objectId userId FK
+        string accountId
+        string providerId
+        string password
+        date createdAt
+        date updatedAt
+    }
+
+    VERIFICATIONS {
+        objectId _id PK
+        string identifier
+        string value
+        date expiresAt
+        date createdAt
+        date updatedAt
+    }
+
+    STATIONS {
+        objectId _id PK
+        string code UK
+        string name
+        string city
+        bool active
+        date createdAt
+        date updatedAt
+    }
+
+    TRAINS {
+        objectId _id PK
+        string number UK
+        string name
+        int seatCapacity
+        string status
+        date createdAt
+        date updatedAt
+    }
+
+    ROUTES {
+        objectId _id PK
+        objectId trainId FK
+        int version
+        string status
+        date createdAt
+    }
+
+    ROUTE_STOPS {
+        int index
+        objectId stationId FK
+        string code
+        string name
+        int offsetMinutes
+    }
+
+    TRIPS {
+        objectId _id PK
+        objectId routeId FK
+        objectId trainId FK
+        string serviceDate
+        date departureAt
+        date arrivalAt
+        int fareMinor
+        string currency
+        string status
+        int seatCount
+        date createdAt
+        date updatedAt
+    }
+
+    SEATS {
+        objectId _id PK
+        objectId tripId FK
+        int seatNumber
+        int version
+        date updatedAt
+    }
+
+    SEGMENT_STATES {
+        int index
+        string status
+        objectId bookingId FK
+        date holdExpiresAt
+    }
+
+    BOOKINGS {
+        objectId _id PK
+        string pnr UK
+        objectId userId FK
+        objectId tripId FK
+        string status
+        int boardingStopIndex
+        int alightingStopIndex
+        array seatNumbers
+        int fareMinorPerSeat
+        int totalMinor
+        string currency
+        string contactEmail
+        date holdExpiresAt
+        date confirmedAt
+        string idempotencyKey
+        date createdAt
+        date updatedAt
+    }
+
+    PASSENGERS {
+        objectId passengerId PK
+        string name
+        int age
+        string gender
+        int seatNumber
+    }
+
+    PAYMENTS {
+        objectId _id PK
+        objectId bookingId FK
+        int amountMinor
+        string currency
+        string status
+        string provider
+        string tranId UK
+        string valId UK
+        string bankTranId
+        string cardType
+        string cardBrand
+        string idempotencyKey
+        date createdAt
+        date updatedAt
+    }
+
+    EMAIL_DELIVERIES {
+        objectId _id PK
+        objectId userId FK
+        objectId bookingId FK
+        string kind
+        string recipient
+        string status
+        int attempts
+        date createdAt
+        date sentAt
+    }
+
+    AUDIT_EVENTS {
+        objectId _id PK
+        objectId actorUserId FK
+        string action
+        string entityType
+        objectId entityId
+        object metadata
+        date createdAt
+    }

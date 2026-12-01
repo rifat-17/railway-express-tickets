@@ -1,0 +1,77 @@
+%% System architecture — Split architecture: Next.js frontend (client/) + Express.js backend API (server/) with MongoDB Atlas.
+%% Authentication powered by Better Auth; payments integrated with SSLCommerz.
+
+flowchart TB
+    subgraph Browser["Browser / Client"]
+        Passenger["Passenger UI"]
+        Operator["Operator console"]
+        Admin["Admin console"]
+    end
+
+    subgraph ClientApp["Frontend — client/ (Next.js on Vercel)"]
+        UI["App Router UI<br/>(Server & Client Components)"]
+        AuthClient["Better Auth Client<br/>(better-auth/react)"]
+        ApiClient["Typed API Client<br/>(fetch with credentials)"]
+        UI --- AuthClient
+        UI --- ApiClient
+    end
+
+    subgraph ServerApp["Backend API — server/ (Express.js + TypeScript)"]
+        ExpressApp["Express Application Server"]
+        AuthRouter["Better Auth Server Router<br/>/api/auth/*"]
+        ApiRouter["REST API Router<br/>/api/v1/*"]
+        SSLCallbacks["SSLCommerz Callback Routes<br/>(success, fail, cancel, ipn)"]
+        CronRouter["Background Jobs / Sweepers<br/>(Hold expiry, email outbox, reconciliation)"]
+
+        subgraph Modules["Modular Backend Architecture"]
+            Identity["Identity Module<br/>(Better Auth + Role Policies)"]
+            Inventory["Inventory Module<br/>(Stations, Trains, Routes, Trips, Seats)"]
+            Booking["Booking Module<br/>(Holds, Passengers, PNR, Lifecycle)"]
+            Payment["Payment Module<br/>(SSLCommerz Adapter & Validation)"]
+            Notification["Notification Module<br/>(Email Outbox & Dispatcher)"]
+            Audit["Audit Module<br/>(Append-only Event Log)"]
+        end
+
+        Shared["Shared Kernel<br/>(Errors, Validation, UnitOfWork, Logger)"]
+        DataAccess["Repositories + UnitOfWork<br/>(Native MongoDB Driver)"]
+    end
+
+    subgraph Atlas["MongoDB Atlas — Replica Set"]
+        DB[("Collections<br/>users, sessions, accounts, verifications<br/>stations, trains, routes, trips, seats<br/>bookings, payments, email_deliveries, audit_events")]
+    end
+
+    subgraph External["External Services"]
+        SSLCommerz["SSLCommerz Gateway<br/>(Hosted Checkout & Validation API)"]
+        Email["Email Provider<br/>(Resend / Transactional API)"]
+    end
+
+    Passenger --> UI
+    Operator --> UI
+    Admin --> UI
+
+    ApiClient -->|REST API calls| ApiRouter
+    AuthClient -->|Auth session requests| AuthRouter
+
+    ExpressApp --> AuthRouter
+    ExpressApp --> ApiRouter
+    ExpressApp --> SSLCallbacks
+    ExpressApp --> CronRouter
+
+    ApiRouter --> Modules
+    SSLCallbacks --> Payment
+    CronRouter --> Modules
+
+    Identity --> DataAccess
+    Inventory --> DataAccess
+    Booking --> DataAccess
+    Payment --> DataAccess
+    Notification --> DataAccess
+    Audit --> DataAccess
+    DataAccess --> DB
+
+    Modules -.-> Shared
+
+    Payment -->|Initiate session| SSLCommerz
+    Payment -->|Validate tran_id / val_id| SSLCommerz
+    SSLCommerz -.->|IPN webhook & return POST| SSLCallbacks
+    Notification --> Email

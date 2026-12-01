@@ -1,0 +1,175 @@
+erDiagram
+    USER ||--o{ BOOKING : "owns"
+    USER ||--o{ SESSION : "has"
+    USER ||--o{ ACCOUNT : "has"
+    USER ||--o{ EMAIL_DELIVERY : "is recipient of"
+    USER |o--o{ AUDIT_EVENT : "performs"
+
+    TRAIN ||--o{ ROUTE : "defines"
+    ROUTE ||--|{ ROUTE_STOP : "contains"
+    STATION ||--o{ ROUTE_STOP : "appears in"
+    ROUTE ||--o{ TRIP : "is scheduled as"
+
+    TRIP ||--|{ SEAT : "exposes"
+    TRIP ||--o{ BOOKING : "is booked on"
+    BOOKING ||--o{ PASSENGER : "contains"
+    BOOKING |o--o{ SEAT : "reserves"
+    PASSENGER |o--|| SEAT : "occupies"
+    BOOKING ||--o{ PAYMENT : "has attempts"
+    BOOKING |o--o{ EMAIL_DELIVERY : "triggers"
+
+    USER {
+        uuid id PK
+        string email UK
+        string name
+        boolean email_verified
+        string image
+        string role
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SESSION {
+        uuid id PK
+        uuid user_id FK
+        string token UK
+        timestamp expires_at
+        string ip_address
+        string user_agent
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ACCOUNT {
+        uuid id PK
+        uuid user_id FK
+        string account_id
+        string provider_id
+        string password
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    VERIFICATION {
+        uuid id PK
+        string identifier
+        string value
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    STATION {
+        uuid id PK
+        string code UK
+        string name
+        string city
+        boolean active
+    }
+
+    TRAIN {
+        uuid id PK
+        string number UK
+        string name
+        int seat_capacity
+        string status
+    }
+
+    ROUTE {
+        uuid id PK
+        uuid train_id FK
+        int version
+        string status
+        timestamp created_at
+    }
+
+    ROUTE_STOP {
+        uuid id PK
+        uuid route_id FK
+        uuid station_id FK
+        int sequence
+        int offset_minutes
+    }
+
+    TRIP {
+        uuid id PK
+        uuid route_id FK
+        date service_date
+        timestamp departure_at
+        timestamp arrival_at
+        money fare_amount
+        string currency
+        string status
+    }
+
+    SEAT {
+        uuid id PK
+        uuid trip_id FK
+        int number
+        string status
+        uuid booking_id FK
+        uuid passenger_id FK
+        timestamp hold_expires_at
+    }
+
+    BOOKING {
+        uuid id PK
+        string pnr UK
+        uuid user_id FK
+        uuid trip_id FK
+        uuid boarding_station_id FK
+        uuid alighting_station_id FK
+        string status
+        money total_amount
+        string currency
+        string contact_email
+        string contact_phone
+        timestamp hold_expires_at
+        timestamp confirmed_at
+        timestamp created_at
+    }
+
+    PASSENGER {
+        uuid id PK
+        uuid booking_id FK
+        string name
+        int age
+        string gender
+    }
+
+    PAYMENT {
+        uuid id PK
+        uuid booking_id FK
+        money amount
+        string currency
+        string status
+        string tran_id UK
+        string val_id UK
+        string bank_tran_id
+        string card_type
+        string card_brand
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    EMAIL_DELIVERY {
+        uuid id PK
+        uuid user_id FK
+        uuid booking_id FK
+        string kind
+        string recipient
+        string status
+        int attempts
+        string last_error
+        timestamp created_at
+        timestamp sent_at
+    }
+
+    AUDIT_EVENT {
+        uuid id PK
+        uuid actor_user_id FK
+        string action
+        string entity_type
+        uuid entity_id
+        timestamp created_at
+    }

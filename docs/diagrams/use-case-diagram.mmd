@@ -1,0 +1,107 @@
+%% Use Case Diagram — Railway Ticket Booking Platform (MVP)
+%% Standard Mermaid flowchart representing actors, use cases, and external systems.
+
+flowchart LR
+    %% Actors
+    Guest(["Guest"])
+    Passenger(["Passenger"])
+    Operator(["Operator"])
+    Admin(["Admin"])
+    Scheduler(["System Scheduler"])
+
+    %% External Systems
+    BetterAuth[["Better Auth"]]
+    SSLCommerz[["SSLCommerz Gateway"]]
+    EmailProvider[["Email Provider"]]
+
+    subgraph Auth["Identity & Access"]
+        UC01("UC-01: Register Account")
+        UC02("UC-02: Verify Email")
+        UC03("UC-03: Sign In / Sign Out")
+        UC04("UC-04: Reset Password")
+    end
+
+    subgraph Discovery["Search & Discovery"]
+        UC05("UC-05: Search Trains / Trips")
+        UC06("UC-06: View Trip Schedule")
+        UC07("UC-07: Check Seat Availability")
+    end
+
+    subgraph BookingFlow["Booking & Payment"]
+        UC08("UC-08: Select Seats & Create Hold")
+        UC09("UC-09: Release Hold Early")
+        UC10("UC-10: Enter Passenger Details")
+        UC11("UC-11: Pay via SSLCommerz")
+        UC12("UC-12: Validate IPN & Generate Ticket/PNR")
+        UC13("UC-13: View Booking History & Ticket")
+        UC14("UC-14: Cancellation Request - Excluded MVP")
+    end
+
+    subgraph Operations["Railway Operations"]
+        UC15("UC-15: Manage Trains")
+        UC16("UC-16: Manage Routes & Stops")
+        UC17("UC-17: Schedule Trips & View Occupancy")
+    end
+
+    subgraph AdminOps["Administration & Remediation"]
+        UC18("UC-18: Manage Stations")
+        UC19("UC-19: Manage Users & Roles")
+        UC20("UC-20: Admin Refund / Remediation")
+        UC21("UC-21: Global Booking Search & Audit Log")
+    end
+
+    subgraph Background["Automated Jobs"]
+        UC22("UC-22: Expire Holds & Dispatch Emails")
+    end
+
+    %% Guest associations
+    Guest --> UC01
+    Guest --> UC02
+    Guest --> UC04
+    Guest --> UC05
+    Guest --> UC06
+    Guest --> UC07
+
+    %% Passenger associations
+    Passenger --> UC03
+    Passenger --> UC05
+    Passenger --> UC06
+    Passenger --> UC07
+    Passenger --> UC08
+    Passenger --> UC09
+    Passenger --> UC10
+    Passenger --> UC11
+    Passenger --> UC13
+    Passenger -.->|Out of Scope| UC14
+
+    %% Operator associations
+    Operator --> UC03
+    Operator --> UC15
+    Operator --> UC16
+    Operator --> UC17
+
+    %% Admin associations (inherits Operator + Admin ops)
+    Admin --> UC03
+    Admin --> UC15
+    Admin --> UC16
+    Admin --> UC17
+    Admin --> UC18
+    Admin --> UC19
+    Admin --> UC20
+    Admin --> UC21
+
+    %% System Scheduler
+    Scheduler --> UC22
+
+    %% External System interactions
+    UC01 --> BetterAuth
+    UC02 --> BetterAuth
+    UC03 --> BetterAuth
+    UC04 --> BetterAuth
+    UC01 --> EmailProvider
+    UC04 --> EmailProvider
+    UC11 --> SSLCommerz
+    SSLCommerz --> UC12
+    UC12 --> EmailProvider
+    UC20 --> SSLCommerz
+    UC22 --> EmailProvider
