@@ -46,7 +46,7 @@ const navGroups: NavGroup[] = [
     items: [
       {
         label: "My Bookings",
-        href: "/dashboard/bookings",
+        href: "/dashboard/passenger/bookings",
         icon: Ticket,
         roles: ["passenger"],
       },
@@ -57,31 +57,31 @@ const navGroups: NavGroup[] = [
     items: [
       {
         label: "Trains",
-        href: "/dashboard/trains",
+        href: "/dashboard/operator/trains",
         icon: TrainFront,
         roles: ["operator"],
       },
       {
         label: "Routes",
-        href: "/dashboard/routes",
+        href: "/dashboard/operator/routes",
         icon: Route,
         roles: ["operator"],
       },
       {
         label: "Trips",
-        href: "/dashboard/trips",
+        href: "/dashboard/operator/trips",
         icon: CalendarClock,
         roles: ["operator"],
       },
       {
         label: "Occupancy",
-        href: "/dashboard/occupancy",
+        href: "/dashboard/operator/occupancy",
         icon: Armchair,
         roles: ["operator"],
       },
       {
         label: "Bookings",
-        href: "/dashboard/bookings",
+        href: "/dashboard/operator/bookings",
         icon: Ticket,
         roles: ["operator"],
       },
@@ -92,13 +92,13 @@ const navGroups: NavGroup[] = [
     items: [
       {
         label: "Stations",
-        href: "/dashboard/stations",
+        href: "/dashboard/admin/stations",
         icon: MapPin,
         roles: ["admin"],
       },
       {
         label: "Users & Roles",
-        href: "/dashboard/users",
+        href: "/dashboard/admin/users",
         icon: Users,
         roles: ["admin"],
       },

@@ -5,7 +5,7 @@ import {
   UsersRoleManager,
   type AdminUser,
   type UsersMeta,
-} from "@/components/dashboard/users-role-manager"
+} from "@/components/dashboard/admin/users-role-manager"
 import { requireRoleSession } from "@/lib/session"
 
 export const metadata: Metadata = {
