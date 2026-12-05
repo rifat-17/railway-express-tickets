@@ -58,9 +58,8 @@ export default async function DashboardPage() {
   const role = roleLabels[user.role ?? "passenger"] ?? "Passenger"
 
   return (
-    <main className="relative overflow-hidden pt-10 pb-20 sm:pt-14 lg:pt-16 lg:pb-28">
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        <div className="flex flex-col gap-6 border-b border-line pb-8 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-8">
+      <div className="flex flex-col gap-6 border-b border-line pb-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <UserAvatar
               name={user.name}
@@ -263,7 +262,6 @@ export default async function DashboardPage() {
             </div>
           </section>
         </div>
-      </div>
-    </main>
+    </div>
   )
 }

@@ -188,6 +188,7 @@ export function RegisterForm() {
       })
 
       if (error) {
+        console.error("Error creating account", error)
         setErrors({ form: getSignUpErrorMessage(error) })
         return
       }
@@ -200,7 +201,8 @@ export function RegisterForm() {
       }
 
       setCreated({ name: data.user.name, email: data.user.email })
-    } catch {
+    } catch (error) {
+      console.error("Error creating account", error)
       setErrors({
         form: "We couldn't reach the account service. Check your connection and try again.",
       })
