@@ -1,7 +1,14 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { CheckCircle2, Info, RotateCcw, TrainFront } from "lucide-react"
+import {
+  CheckCircle2,
+  CircleAlert,
+  Info,
+  LoaderCircle,
+  RotateCcw,
+  TrainFront,
+} from "lucide-react"
 import { cn } from "cn"
 
 import { Badge } from "@/components/ui/badge"
@@ -30,6 +37,7 @@ type FieldErrors = Partial<Record<"number" | "name", string>>
 
 const TRAIN_NUMBER_PATTERN = /^[A-Z0-9]{1,20}$/
 const FIXED_SEAT_CAPACITY = 100
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5001"
 
 function validateTrainForm(values: TrainFormValues): FieldErrors {
   const errors: FieldErrors = {}
@@ -57,12 +65,16 @@ export function CreateTrainForm() {
   const [name, setName] = useState("")
   const [status, setStatus] = useState<TrainStatus>("active")
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [submittedDraft, setSubmittedDraft] = useState<TrainFormValues | null>(
-    null
-  )
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [savedTrain, setSavedTrain] = useState<TrainFormValues | null>(null)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (submitting) {
+      return
+    }
 
     const candidate: TrainFormValues = {
       number: number.trim().toUpperCase(),
@@ -74,13 +86,70 @@ export function CreateTrainForm() {
     const nextErrors = validateTrainForm(candidate)
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
-      setSubmittedDraft(null)
+      setSubmitError(null)
+      setSavedTrain(null)
       return
     }
 
     setErrors({})
-    // TODO: Submit `candidate` to POST /api/v1/operator/trains when backend persistence is wired up.
-    setSubmittedDraft(candidate)
+    setSubmitError(null)
+    setSavedTrain(null)
+    setSubmitting(true)
+
+    try {
+      const response = await fetch(`${apiUrl}/api/v1/operator/trains`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          number: candidate.number,
+          name: candidate.name,
+          status: candidate.status,
+        }),
+      })
+
+      const payload = (await response.json()) as {
+        success?: boolean
+        data?: TrainFormValues & { id?: string }
+        error?: {
+          message?: string
+          details?: Array<{ field?: string; message?: string }>
+        }
+      }
+
+      if (!response.ok || !payload.success || !payload.data) {
+        if (payload.error?.details) {
+          const fieldErrors: FieldErrors = {}
+          for (const detail of payload.error.details) {
+            if (detail.field === "number" && detail.message) {
+              fieldErrors.number = detail.message
+            }
+            if (detail.field === "name" && detail.message) {
+              fieldErrors.name = detail.message
+            }
+          }
+          if (Object.keys(fieldErrors).length > 0) {
+            setErrors(fieldErrors)
+          }
+        }
+
+        setSubmitError(
+          payload.error?.message ?? "Unable to save train right now."
+        )
+        return
+      }
+
+      setSavedTrain(payload.data)
+      setNumber("")
+      setName("")
+      setStatus("active")
+    } catch {
+      setSubmitError(
+        "Unable to reach the server. Check your connection and try again."
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   function handleReset() {
@@ -88,7 +157,8 @@ export function CreateTrainForm() {
     setName("")
     setStatus("active")
     setErrors({})
-    setSubmittedDraft(null)
+    setSubmitError(null)
+    setSavedTrain(null)
   }
 
   return (
@@ -260,7 +330,20 @@ export function CreateTrainForm() {
               </div>
             </div>
 
-            {submittedDraft && (
+            {submitError && (
+              <div
+                role="alert"
+                className="flex items-start gap-3 rounded-2xl border border-destructive/25 bg-danger-soft px-4 py-3.5 text-sm text-destructive"
+              >
+                <CircleAlert
+                  className="mt-0.5 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <p>{submitError}</p>
+              </div>
+            )}
+
+            {savedTrain && (
               <div
                 role="status"
                 className="flex items-start gap-3 rounded-2xl border border-signal/25 bg-signal-soft px-4 py-3.5 text-sm text-signal-deep"
@@ -270,26 +353,23 @@ export function CreateTrainForm() {
                   aria-hidden="true"
                 />
                 <div className="min-w-0 space-y-1">
-                  <p className="font-medium">
-                    Train details captured locally (database submission not
-                    connected yet).
-                  </p>
+                  <p className="font-medium">Train saved to database.</p>
                   <p className="text-xs text-ink-soft">
                     Number:{" "}
                     <span className="font-semibold text-ink">
-                      {submittedDraft.number}
+                      {savedTrain.number}
                     </span>{" "}
                     · Name:{" "}
                     <span className="font-semibold text-ink">
-                      {submittedDraft.name}
+                      {savedTrain.name}
                     </span>{" "}
                     · Capacity:{" "}
                     <span className="font-semibold text-ink">
-                      {submittedDraft.seatCapacity} seats
+                      {savedTrain.seatCapacity} seats
                     </span>{" "}
                     · Status:{" "}
                     <span className="font-semibold capitalize text-ink">
-                      {submittedDraft.status}
+                      {savedTrain.status}
                     </span>
                   </p>
                 </div>
@@ -302,6 +382,7 @@ export function CreateTrainForm() {
               type="button"
               variant="outline"
               size="lg"
+              disabled={submitting}
               onClick={handleReset}
               className="h-10 rounded-xl px-4"
             >
@@ -311,9 +392,20 @@ export function CreateTrainForm() {
             <Button
               type="submit"
               size="lg"
+              disabled={submitting}
               className="h-10 rounded-xl bg-signal px-5 text-primary-foreground hover:bg-signal-deep"
             >
-              Save train details
+              {submitting ? (
+                <>
+                  <LoaderCircle
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                  Saving...
+                </>
+              ) : (
+                "Save train"
+              )}
             </Button>
           </CardFooter>
         </form>

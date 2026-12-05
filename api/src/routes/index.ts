@@ -7,7 +7,7 @@ import { paymentRouter } from "../modules/payment/payment.routes.ts";
 const router = Router();
 
 router.use("/admin", adminRouter);
-router.use('/trains' , trainRouter);
+router.use("/operator/trains", trainRouter);
 router.use('/payments' , paymentRouter);
 router.use('/availability', availabilityRouter);
 
