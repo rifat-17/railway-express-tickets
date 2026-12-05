@@ -1,6 +1,17 @@
 import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5001"
+
+export type UserRole = "passenger" | "operator" | "admin"
+
+export function normalizeRole(role?: string | null): UserRole {
+  if (role === "operator" || role === "admin") {
+    return role
+  }
+
+  return "passenger"
+}
 
 export type AuthUser = {
   id: string
@@ -48,4 +59,27 @@ export async function getServerSession(): Promise<AuthSession | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * Ensures the caller is authenticated and (optionally) holds one of the
+ * allowed roles. Redirects to `/login` when unauthenticated or `/dashboard`
+ * when lacking the required role.
+ */
+export async function requireRoleSession(
+  allowedRoles?: readonly UserRole[]
+): Promise<AuthSession & { role: UserRole }> {
+  const session = await getServerSession()
+
+  if (!session) {
+    redirect("/login")
+  }
+
+  const role = normalizeRole(session.user.role)
+
+  if (allowedRoles && !allowedRoles.includes(role)) {
+    redirect("/dashboard")
+  }
+
+  return { ...session, role }
 }

@@ -15,10 +15,13 @@ import {
 } from "lucide-react"
 import { cn } from "cn"
 
+import type { UserRole } from "@/lib/session"
+
 type NavItem = {
   label: string
   href: string
   icon: LucideIcon
+  roles: readonly UserRole[]
 }
 
 type NavGroup = {
@@ -34,6 +37,18 @@ const navGroups: NavGroup[] = [
         label: "Overview",
         href: "/dashboard",
         icon: LayoutDashboard,
+        roles: ["passenger", "operator", "admin"],
+      },
+    ],
+  },
+  {
+    title: "Passenger",
+    items: [
+      {
+        label: "My Bookings",
+        href: "/dashboard/bookings",
+        icon: Ticket,
+        roles: ["passenger"],
       },
     ],
   },
@@ -44,26 +59,31 @@ const navGroups: NavGroup[] = [
         label: "Trains",
         href: "/dashboard/trains",
         icon: TrainFront,
+        roles: ["operator"],
       },
       {
         label: "Routes",
         href: "/dashboard/routes",
         icon: Route,
+        roles: ["operator"],
       },
       {
         label: "Trips",
         href: "/dashboard/trips",
         icon: CalendarClock,
+        roles: ["operator"],
       },
       {
         label: "Occupancy",
         href: "/dashboard/occupancy",
         icon: Armchair,
+        roles: ["operator"],
       },
       {
         label: "Bookings",
         href: "/dashboard/bookings",
         icon: Ticket,
+        roles: ["operator"],
       },
     ],
   },
@@ -74,17 +94,17 @@ const navGroups: NavGroup[] = [
         label: "Stations",
         href: "/dashboard/stations",
         icon: MapPin,
+        roles: ["admin"],
       },
       {
         label: "Users & Roles",
         href: "/dashboard/users",
         icon: Users,
+        roles: ["admin"],
       },
     ],
   },
 ]
-
-const allNavItems = navGroups.flatMap((group) => group.items)
 
 function isActivePath(pathname: string, href: string): boolean {
   if (href === "/dashboard") {
@@ -94,8 +114,21 @@ function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function DashboardNav() {
+type DashboardNavProps = {
+  role: UserRole
+}
+
+export function DashboardNav({ role }: DashboardNavProps) {
   const pathname = usePathname()
+
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => item.roles.includes(role)),
+    }))
+    .filter((group) => group.items.length > 0)
+
+  const visibleItems = visibleGroups.flatMap((group) => group.items)
 
   return (
     <aside
@@ -107,7 +140,7 @@ export function DashboardNav() {
         aria-label="Dashboard sections"
         className="flex gap-2 overflow-x-auto pb-2 lg:hidden"
       >
-        {allNavItems.map((item) => {
+        {visibleItems.map((item) => {
           const Icon = item.icon
           const active = isActivePath(pathname, item.href)
 
@@ -136,7 +169,7 @@ export function DashboardNav() {
         className="hidden rounded-[24px] border border-line bg-surface p-4 shadow-[0_24px_60px_-52px_rgba(11,31,42,0.45)] lg:block"
       >
         <div className="space-y-6">
-          {navGroups.map((group) => (
+          {visibleGroups.map((group) => (
             <div key={group.title}>
               <p className="px-3 text-xs font-semibold tracking-wider text-muted uppercase">
                 {group.title}

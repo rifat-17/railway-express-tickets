@@ -6,6 +6,7 @@ import {
   type AdminUser,
   type UsersMeta,
 } from "@/components/dashboard/users-role-manager"
+import { requireRoleSession } from "@/lib/session"
 
 export const metadata: Metadata = {
   title: "Users & Roles — Railway Express",
@@ -63,6 +64,7 @@ async function getInitialUsers(): Promise<{
 }
 
 export default async function DashboardUsersPage() {
+  await requireRoleSession(["admin"])
   const { users, meta, error } = await getInitialUsers()
 
   return (

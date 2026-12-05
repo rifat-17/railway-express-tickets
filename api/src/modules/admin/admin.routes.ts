@@ -1,8 +1,10 @@
 import { Router } from "express";
+import { requireAuth, requireRole } from "../identity/auth.middleware.ts";
 import { listUsers, updateUserRole } from "./admin.controller.ts";
 
 export const adminRouter = Router();
 
-// TODO: Protect all /admin routes with requireAuth + requireRole("admin") before production.
+adminRouter.use(requireAuth, requireRole("admin"));
+
 adminRouter.get("/users", listUsers);
 adminRouter.patch("/users/:id/role", updateUserRole);
