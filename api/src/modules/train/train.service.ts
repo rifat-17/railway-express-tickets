@@ -46,7 +46,7 @@ function buildOperatorFilter(userId: string): Filter<ITrain> {
 }
 
 function isOwnedByOperator(train: ITrain, operatorId: string): boolean {
-  return train.operatorId.toString() === operatorId;
+  return Boolean(train.operatorId) && train.operatorId.toString() === operatorId;
 }
 
 function parseTrainObjectId(trainId: string): ObjectId {

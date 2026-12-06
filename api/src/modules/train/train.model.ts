@@ -37,22 +37,26 @@ export type TrainDTO = {
   updatedAt: string;
 };
 
+function toIsoOrNow(value?: Date | string): string {
+  if (!value) {
+    return new Date().toISOString();
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime())
+    ? new Date().toISOString()
+    : date.toISOString();
+}
+
 export function toTrainDTO(doc: ITrain): TrainDTO {
   return {
     id: doc._id ? doc._id.toString() : "",
-    operatorId: doc.operatorId.toString(),
+    operatorId: doc.operatorId ? doc.operatorId.toString() : "",
     number: doc.number,
     name: doc.name,
     seatCapacity: 100,
-    status: doc.status,
-    createdAt:
-      doc.createdAt instanceof Date
-        ? doc.createdAt.toISOString()
-        : new Date(doc.createdAt).toISOString(),
-    updatedAt:
-      doc.updatedAt instanceof Date
-        ? doc.updatedAt.toISOString()
-        : new Date(doc.updatedAt).toISOString(),
+    status: isValidTrainStatus(doc.status) ? doc.status : "active",
+    createdAt: toIsoOrNow(doc.createdAt),
+    updatedAt: toIsoOrNow(doc.updatedAt),
   };
 }
 
