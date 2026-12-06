@@ -118,8 +118,33 @@ export async function createTrain(input: CreateTrainInput): Promise<TrainDTO> {
   }
 }
 
-export async function listAllTrains(): Promise<TrainDTO[]> {
-  const docs = await trainCollection.find().sort({ createdAt: -1 }).toArray();
+export type TrainSearchFilters = {
+  from?: string;
+  to?: string;
+  date?: string;
+  passengers?: number;
+};
+
+export async function listAllTrains(
+  filters?: TrainSearchFilters
+): Promise<TrainDTO[]> {
+  const query: Filter<ITrain> = {};
+  const hasSearchFilters = Boolean(
+    filters?.from || filters?.to || filters?.date || filters?.passengers
+  );
+
+  if (hasSearchFilters) {
+    query.status = "active";
+  }
+
+  if (filters?.passengers !== undefined) {
+    query.seatCapacity = { $gte: filters.passengers };
+  }
+
+  const docs = await trainCollection
+    .find(query)
+    .sort({ createdAt: -1 })
+    .toArray();
   return docs.map(toTrainDTO);
 }
 

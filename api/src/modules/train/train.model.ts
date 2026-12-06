@@ -20,7 +20,7 @@ export interface ITrain {
   operatorId: ObjectId | string;
   number: string;
   name: string;
-  seatCapacity: 100;
+  seatCapacity: number;
   status: TrainStatus;
   createdAt: Date;
   updatedAt: Date;

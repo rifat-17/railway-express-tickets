@@ -131,12 +131,88 @@ export async function createTrain(req: Request, res: Response): Promise<void> {
   }
 }
 
+function getTodayInDhaka(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
 export async function getAllPublicTrains(
-  _req: Request,
+  req: Request,
   res: Response
 ): Promise<void> {
+  const rawFrom =
+    typeof req.query.from === "string"
+      ? req.query.from.trim().toUpperCase()
+      : undefined;
+  const rawTo =
+    typeof req.query.to === "string"
+      ? req.query.to.trim().toUpperCase()
+      : undefined;
+  const rawDate =
+    typeof req.query.date === "string" ? req.query.date.trim() : undefined;
+  const rawPassengers =
+    typeof req.query.passengers === "string"
+      ? req.query.passengers.trim()
+      : undefined;
+
+  const details: ValidationDetail[] = [];
+
+  if (rawFrom && rawTo && rawFrom === rawTo) {
+    details.push({
+      field: "to",
+      message: "Origin and destination stations cannot be identical.",
+    });
+  }
+
+  if (rawDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+      details.push({
+        field: "date",
+        message: "Date must be in YYYY-MM-DD format.",
+      });
+    } else if (rawDate < getTodayInDhaka()) {
+      details.push({
+        field: "date",
+        message: "Search date cannot be in the past.",
+      });
+    }
+  }
+
+  let passengers: number | undefined;
+  if (rawPassengers) {
+    const parsed = Number.parseInt(rawPassengers, 10);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 100) {
+      details.push({
+        field: "passengers",
+        message: "Passengers must be between 1 and 100.",
+      });
+    } else {
+      passengers = parsed;
+    }
+  }
+
+  if (details.length > 0) {
+    sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      details[0]?.message ?? "Invalid search parameters.",
+      details
+    );
+    return;
+  }
+
   try {
-    const trains = await listAllTrains();
+    const trains = await listAllTrains({
+      from: rawFrom,
+      to: rawTo,
+      date: rawDate,
+      passengers,
+    });
     res.status(200).json({
       success: true,
       data: trains,
