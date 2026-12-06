@@ -1,6 +1,7 @@
 "use client"
 
 import { useSyncExternalStore, useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import {
   ArrowLeftRight,
   Check,
@@ -29,6 +30,7 @@ const getClientSnapshot = () => true
 const getServerSnapshot = () => false
 
 export function SearchExperience() {
+  const router = useRouter()
   const [from, setFrom] = useState("DHK")
   const [to, setTo] = useState("CTG")
   const [date, setDate] = useState<string | null>(null)
@@ -148,7 +150,15 @@ export function SearchExperience() {
     }
 
     setErrorField(null)
-    setStatus({ kind: "success" })
+
+    const params = new URLSearchParams({
+      from,
+      to,
+      date: selectedDate,
+      passengers: String(passengers),
+    })
+
+    router.push(`/search?${params.toString()}`)
   }
 
   return (
