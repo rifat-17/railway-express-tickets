@@ -3,10 +3,14 @@ import { requireAuth, requireRole } from "../identity/auth.middleware.ts";
 import {
   createTrain,
   deleteMyTrain,
+  getAllPublicTrains,
   getMyTrainById,
   getMyTrains,
   updateMyTrain,
 } from "./train.controller.ts";
+
+export const publicTrainRouter = Router();
+publicTrainRouter.get("/", getAllPublicTrains);
 
 export const trainRouter = Router();
 

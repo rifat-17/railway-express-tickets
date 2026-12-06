@@ -6,6 +6,7 @@ import {
   createTrain as createTrainService,
   deleteOperatorTrain,
   getOperatorTrainById,
+  listAllTrains,
   listOperatorTrains,
   updateOperatorTrain,
   type UpdateTrainInput,
@@ -124,6 +125,24 @@ export async function createTrain(req: Request, res: Response): Promise<void> {
     res.status(201).json({
       success: true,
       data: train,
+    });
+  } catch (error) {
+    handleControllerError(res, error);
+  }
+}
+
+export async function getAllPublicTrains(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const trains = await listAllTrains();
+    res.status(200).json({
+      success: true,
+      data: trains,
+      meta: {
+        total: trains.length,
+      },
     });
   } catch (error) {
     handleControllerError(res, error);

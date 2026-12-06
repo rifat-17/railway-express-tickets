@@ -118,6 +118,11 @@ export async function createTrain(input: CreateTrainInput): Promise<TrainDTO> {
   }
 }
 
+export async function listAllTrains(): Promise<TrainDTO[]> {
+  const docs = await trainCollection.find().sort({ createdAt: -1 }).toArray();
+  return docs.map(toTrainDTO);
+}
+
 export async function listOperatorTrains(
   operatorId: string,
   status?: TrainStatus

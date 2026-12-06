@@ -29,12 +29,28 @@ const subscribeToClient = () => () => {}
 const getClientSnapshot = () => true
 const getServerSnapshot = () => false
 
-export function SearchExperience() {
+type SearchExperienceProps = {
+  initialFrom?: string
+  initialTo?: string
+  initialDate?: string | null
+  initialPassengers?: number
+  showPopularRoutes?: boolean
+}
+
+export function SearchExperience({
+  initialFrom = "DHK",
+  initialTo = "CTG",
+  initialDate = null,
+  initialPassengers = 1,
+  showPopularRoutes = true,
+}: SearchExperienceProps = {}) {
   const router = useRouter()
-  const [from, setFrom] = useState("DHK")
-  const [to, setTo] = useState("CTG")
-  const [date, setDate] = useState<string | null>(null)
-  const [passengers, setPassengers] = useState(1)
+  const [from, setFrom] = useState(initialFrom)
+  const [to, setTo] = useState(initialTo)
+  const [date, setDate] = useState<string | null>(initialDate)
+  const [passengers, setPassengers] = useState(
+    Math.min(100, Math.max(1, initialPassengers))
+  )
   const [status, setStatus] = useState<SearchStatus>(null)
   const [errorField, setErrorField] = useState<string | null>(null)
 
@@ -278,7 +294,7 @@ export function SearchExperience() {
         </div>
       ) : null}
 
-      <PopularRoutes onSelect={applyRoute} />
+      {showPopularRoutes ? <PopularRoutes onSelect={applyRoute} /> : null}
     </div>
   )
 }
