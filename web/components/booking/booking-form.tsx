@@ -72,6 +72,7 @@ type BookingFormProps = {
   to: string
   date?: string
   passengers: number
+  initialPassengerName?: string
 }
 
 type PassengerFieldErrors = Partial<
@@ -98,9 +99,12 @@ const SELECT_CLASS_NAME =
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^[+\d\s()-]{8,20}$/
 
-function createInitialPassengers(count: number): BookingPassengerInput[] {
-  return Array.from({ length: count }, () => ({
-    fullName: "",
+function createInitialPassengers(
+  count: number,
+  initialName = ""
+): BookingPassengerInput[] {
+  return Array.from({ length: count }, (_, index) => ({
+    fullName: index === 0 ? initialName : "",
     age: "",
     gender: "male",
     idType: "nid",
@@ -175,13 +179,14 @@ export function BookingForm({
   to,
   date,
   passengers: passengerCount,
+  initialPassengerName = "",
 }: BookingFormProps) {
   const [coachClass, setCoachClass] = useState<CoachClass>("SNIGDHA")
   const [contactEmail, setContactEmail] = useState("")
   const [contactPhone, setContactPhone] = useState("")
   const [specialRequests, setSpecialRequests] = useState("")
   const [passengerInputs, setPassengerInputs] = useState<BookingPassengerInput[]>(
-    () => createInitialPassengers(passengerCount)
+    () => createInitialPassengers(passengerCount, initialPassengerName)
   )
   const [errors, setErrors] = useState<FormErrors>({})
   const [submittedBooking, setSubmittedBooking] =
@@ -224,7 +229,9 @@ export function BookingForm({
     setContactEmail("")
     setContactPhone("")
     setSpecialRequests("")
-    setPassengerInputs(createInitialPassengers(passengerCount))
+    setPassengerInputs(
+      createInitialPassengers(passengerCount, initialPassengerName)
+    )
     setErrors({})
     setSubmittedBooking(null)
   }
@@ -479,6 +486,12 @@ export function BookingForm({
                       aria-invalid={Boolean(pErrors?.fullName)}
                       required
                     />
+                    {index === 0 && initialPassengerName ? (
+                      <p className="text-xs text-muted-foreground">
+                        Prefilled from your account. Change it if someone else
+                        is travelling as the first passenger.
+                      </p>
+                    ) : null}
                     {pErrors?.fullName ? (
                       <p className="text-xs text-destructive">
                         {pErrors.fullName}

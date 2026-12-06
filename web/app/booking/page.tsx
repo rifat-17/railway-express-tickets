@@ -93,12 +93,11 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
   }
   const bookingHref = `/booking?${bookingQuery.toString()}`
 
-  if (trainId && trainName) {
-    const session = await getServerSession()
+  const requiresSignIn = Boolean(trainId && trainName)
+  const session = requiresSignIn ? await getServerSession() : null
 
-    if (!session) {
-      redirect(`/login?next=${encodeURIComponent(bookingHref)}`)
-    }
+  if (requiresSignIn && !session) {
+    redirect(`/login?next=${encodeURIComponent(bookingHref)}`)
   }
 
   const fromStation = getStation(from)
@@ -183,6 +182,7 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
               to={to}
               date={date}
               passengers={passengers}
+              initialPassengerName={session?.user.name ?? ""}
             />
           </div>
         ) : (
