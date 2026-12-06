@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   ArrowRight,
   Check,
@@ -15,6 +16,7 @@ import { cn } from "cn"
 
 import { buttonVariants } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { authPageHref } from "@/lib/redirects"
 
 type FormValues = {
   name: string
@@ -127,7 +129,12 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
-export function RegisterForm() {
+type RegisterFormProps = {
+  next?: string
+}
+
+export function RegisterForm({ next }: RegisterFormProps) {
+  const router = useRouter()
   const [values, setValues] = useState<FormValues>({
     name: "",
     email: "",
@@ -184,7 +191,9 @@ export function RegisterForm() {
         name: values.name.trim(),
         email: values.email.trim().toLowerCase(),
         password: values.password,
-        callbackURL: `${window.location.origin}/`,
+        callbackURL: next
+          ? `${window.location.origin}${next}`
+          : `${window.location.origin}/`,
       })
 
       if (error) {
@@ -197,6 +206,12 @@ export function RegisterForm() {
         setErrors({
           form: "Your account was created, but we couldn't confirm the session. Please try signing in.",
         })
+        return
+      }
+
+      if (next) {
+        router.replace(next)
+        router.refresh()
         return
       }
 
@@ -488,7 +503,17 @@ export function RegisterForm() {
           )}
         </button>
 
-        <p className="mt-4 text-center text-xs leading-relaxed text-muted">
+        <p className="mt-5 text-center text-sm leading-relaxed text-muted">
+          Already have an account?{" "}
+          <Link
+            href={authPageHref("/login", next)}
+            className="font-medium text-signal underline-offset-4 hover:underline"
+          >
+            Sign in
+          </Link>
+        </p>
+
+        <p className="mt-3 text-center text-xs leading-relaxed text-muted">
           Every new account starts with passenger access. An administrator can
           add operator or admin access later.
         </p>

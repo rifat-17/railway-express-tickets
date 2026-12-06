@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,6 +21,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { formatJourneyDate } from "@/lib/dates"
+import { getServerSession } from "@/lib/session"
 import { getStation } from "@/lib/stations"
 
 export const metadata: Metadata = {
@@ -71,6 +73,33 @@ export default async function BookingPage({ searchParams }: BookingPageProps) {
     searchQuery.set("date", date)
   }
   const backToSearchHref = `/search?${searchQuery.toString()}`
+
+  const bookingQuery = new URLSearchParams({
+    from,
+    to,
+    passengers: String(passengers),
+  })
+  if (trainId) {
+    bookingQuery.set("trainId", trainId)
+  }
+  if (trainNumber) {
+    bookingQuery.set("trainNumber", trainNumber)
+  }
+  if (trainName) {
+    bookingQuery.set("trainName", trainName)
+  }
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    bookingQuery.set("date", date)
+  }
+  const bookingHref = `/booking?${bookingQuery.toString()}`
+
+  if (trainId && trainName) {
+    const session = await getServerSession()
+
+    if (!session) {
+      redirect(`/login?next=${encodeURIComponent(bookingHref)}`)
+    }
+  }
 
   const fromStation = getStation(from)
   const toStation = getStation(to)

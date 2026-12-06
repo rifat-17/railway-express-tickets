@@ -1,12 +1,24 @@
 import type { Metadata } from "next"
 import { MailCheck, ShieldCheck, Ticket, TrainFront } from "lucide-react"
 
+import { AuthModeSwitch } from "@/components/auth/auth-mode-switch"
 import { LoginForm } from "@/components/auth/login-form"
+import { getSafeNextPath } from "@/lib/redirects"
 
 export const metadata: Metadata = {
   title: "Sign in — Railway Express",
   description:
     "Sign in to your Railway Express account to manage your journeys, bookings, and tickets.",
+}
+
+type LoginPageProps = {
+  searchParams: Promise<{
+    next?: string | string[]
+  }>
+}
+
+function pickSingle(value?: string | string[]): string | undefined {
+  return typeof value === "string" ? value : undefined
 }
 
 const benefits = [
@@ -30,7 +42,10 @@ const benefits = [
   },
 ]
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const params = await searchParams
+  const next = getSafeNextPath(pickSingle(params.next))
+
   return (
     <main className="relative overflow-hidden pt-10 pb-20 sm:pt-14 lg:pt-20 lg:pb-28">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
@@ -54,8 +69,9 @@ export default function LoginPage() {
               book your next train.
             </p>
 
-            <div className="mt-9">
-              <LoginForm />
+            <div className="mt-9 space-y-5">
+              <AuthModeSwitch active="signin" next={next} />
+              <LoginForm next={next} />
             </div>
           </section>
 

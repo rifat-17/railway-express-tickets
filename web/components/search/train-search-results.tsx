@@ -14,7 +14,9 @@ import { cn } from "cn"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { authClient } from "@/lib/auth-client"
 import { formatJourneyDate } from "@/lib/dates"
+import { authPageHref } from "@/lib/redirects"
 import { getStation } from "@/lib/stations"
 
 export type PublicTrain = {
@@ -44,6 +46,8 @@ export function TrainSearchResults({
   date,
   passengers,
 }: TrainSearchResultsProps) {
+  const { data: session } = authClient.useSession()
+  const isSignedIn = Boolean(session?.user)
   const fromStation = getStation(from)
   const toStation = getStation(to)
   const fromLabel = fromStation ? `${fromStation.city} (${from})` : from
@@ -65,6 +69,14 @@ export function TrainSearchResults({
     }
 
     return `/booking?${query.toString()}`
+  }
+
+  function resolveBookingHref(train: PublicTrain): string {
+    const bookingHref = buildBookingHref(train)
+
+    return isSignedIn
+      ? bookingHref
+      : authPageHref("/login", bookingHref)
   }
 
   return (
@@ -170,7 +182,7 @@ export function TrainSearchResults({
 
                 <div className="flex items-center gap-2 self-start sm:self-auto">
                   <Link
-                    href={buildBookingHref(train)}
+                    href={resolveBookingHref(train)}
                     className={cn(
                       buttonVariants({ size: "lg" }),
                       "h-10 gap-1.5 rounded-xl bg-signal px-4 text-sm font-medium text-primary-foreground hover:bg-signal-deep"

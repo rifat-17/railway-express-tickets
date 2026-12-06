@@ -14,6 +14,7 @@ import { cn } from "cn"
 
 import { buttonVariants } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { authPageHref } from "@/lib/redirects"
 
 type FormValues = {
   email: string
@@ -81,8 +82,13 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
-export function LoginForm() {
+type LoginFormProps = {
+  next?: string
+}
+
+export function LoginForm({ next }: LoginFormProps) {
   const router = useRouter()
+  const destination = next ?? "/dashboard"
   const { data: session, isPending: sessionPending } = authClient.useSession()
   const [values, setValues] = useState<FormValues>({
     email: "",
@@ -94,9 +100,9 @@ export function LoginForm() {
 
   useEffect(() => {
     if (!sessionPending && session?.user) {
-      router.replace("/dashboard")
+      router.replace(destination)
     }
-  }, [router, session, sessionPending])
+  }, [destination, router, session, sessionPending])
 
   function updateField(field: keyof FormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -132,7 +138,7 @@ export function LoginForm() {
       const { data, error } = await authClient.signIn.email({
         email: values.email.trim().toLowerCase(),
         password: values.password,
-        callbackURL: `${window.location.origin}/dashboard`,
+        callbackURL: `${window.location.origin}${destination}`,
       })
 
       if (error) {
@@ -147,7 +153,7 @@ export function LoginForm() {
         return
       }
 
-      router.replace("/dashboard")
+      router.replace(destination)
       router.refresh()
     } catch {
       setErrors({
@@ -290,7 +296,7 @@ export function LoginForm() {
         <p className="mt-5 text-center text-sm leading-relaxed text-muted">
           New to Railway Express?{" "}
           <Link
-            href="/register"
+            href={authPageHref("/register", next)}
             className="font-medium text-signal underline-offset-4 hover:underline"
           >
             Create an account

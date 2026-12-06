@@ -1,12 +1,24 @@
 import type { Metadata } from "next"
 import { Armchair, ArrowRight, MailCheck, TrainFront } from "lucide-react"
 
+import { AuthModeSwitch } from "@/components/auth/auth-mode-switch"
 import { RegisterForm } from "@/components/auth/register-form"
+import { getSafeNextPath } from "@/lib/redirects"
 
 export const metadata: Metadata = {
   title: "Create your account — Railway Express",
   description:
     "Create a Railway Express passenger account to hold seats, pay securely, and keep every journey in one place.",
+}
+
+type RegisterPageProps = {
+  searchParams: Promise<{
+    next?: string | string[]
+  }>
+}
+
+function pickSingle(value?: string | string[]): string | undefined {
+  return typeof value === "string" ? value : undefined
 }
 
 const steps = [
@@ -30,7 +42,10 @@ const steps = [
   },
 ]
 
-export default function RegisterPage() {
+export default async function RegisterPage({ searchParams }: RegisterPageProps) {
+  const params = await searchParams
+  const next = getSafeNextPath(pickSingle(params.next))
+
   return (
     <main className="relative overflow-hidden pt-10 pb-20 sm:pt-14 lg:pt-20 lg:pb-28">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
@@ -54,8 +69,9 @@ export default function RegisterPage() {
               journey in one place. Every new account starts as a passenger.
             </p>
 
-            <div className="mt-9">
-              <RegisterForm />
+            <div className="mt-9 space-y-5">
+              <AuthModeSwitch active="signup" next={next} />
+              <RegisterForm next={next} />
             </div>
           </section>
 
