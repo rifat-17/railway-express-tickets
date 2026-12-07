@@ -1,24 +1,61 @@
 import { Router } from "express";
+import { ObjectId } from "mongodb";
 import paymentController from "./payment.controller.ts";
+import { bookingCollection } from "../booking/booking.model.ts";
 import SSLCommerzPayment from "sslcommerz-lts";
 import 'dotenv/config'
 
-export const paymentRouter  = Router();
+export const paymentRouter = Router();
 
-paymentRouter.get('/' , paymentController.getAllPayments);
+// No trip/fare collection exists yet, so the existing 100 BDT init amount is
+// treated as the per-seat fare until server-side trip fares are introduced.
+const PER_SEAT_FARE_BDT = 100;
 
-paymentRouter.post('/init' , (req,res) => {
-     const { bookingId } = (req.body ?? {}) as { bookingId?: string };
-     console.log('Payment init data:', { bookingId });
+paymentRouter.get('/', paymentController.getAllPayments);
 
-     const data = {
-        total_amount: 100,
+const getSSLCz = () => {
+    const sslcz = new SSLCommerzPayment(process.env.SSLCOMMERZ_STORE_ID,
+        process.env.SSLCOMMERZ_STORE_PASSWORD,
+        process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true')
+
+    return sslcz;   
+}
+
+paymentRouter.post('/init', async (req, res) => {
+    const { bookingId } = (req.body ?? {}) as { bookingId?: string };
+
+    if (typeof bookingId !== 'string' || !/^[a-f\d]{24}$/i.test(bookingId)) {
+        res.status(400).json({ success: false, message: 'A valid booking ID is required.' });
+        return;
+    }
+
+    const booking = await bookingCollection.findOne({ _id: new ObjectId(bookingId) });
+
+    if (!booking) {
+        res.status(404).json({ success: false, message: 'Booking not found.' });
+        return;
+    }
+
+    const totalAmount = booking.passengers.length * PER_SEAT_FARE_BDT;
+    const tranId = new ObjectId().toHexString();
+
+    console.log('Payment init data:', {
+        bookingId,
+        trainName: booking.trainName,
+        coachClass: booking.coachClass,
+        passengers: booking.passengers.length,
+        totalAmount,
+        tranId,
+    });
+
+    const data = {
+        total_amount: totalAmount,
         currency: 'BDT',
-        tran_id: 'REF123', // use unique tran_id for each api call
-        success_url: 'http://localhost:3000/payment/success',
-        fail_url: 'http://localhost:3000/payment/payment/failure',
-        cancel_url: 'http://localhost:3000/cancel',
-        ipn_url: 'http://localhost:3000/ipn',
+        tran_id: tranId, // unique for every payment attempt
+        success_url: `${process.env.CLIENT_URL}/api/v1/payment/success`,
+        fail_url: `${process.env.CLIENT_URL}/api/v1/payment/failure`,
+        cancel_url: `${process.env.CLIENT_URL}/api/v1/payment/cancel`,
+        ipn_url: `${process.env.CLIENT_URL}/api/v1/payment/ipn`,
         shipping_method: 'Courier',
         product_name: 'Computer.',
         product_category: 'Electronic',
@@ -42,14 +79,43 @@ paymentRouter.post('/init' , (req,res) => {
         ship_country: 'Bangladesh',
     };
 
-    const sslcz = new SSLCommerzPayment(process.env.SSLCOMMERZ_STORE_ID, 
-        process.env.SSLCOMMERZ_STORE_PASSWORD, 
-        process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true' )
 
-         sslcz.init(data).then(apiResponse => {
-        // Redirect the user to payment gateway
-        let GatewayPageURL = apiResponse.GatewayPageURL
-        res.send({ success: true, url : GatewayPageURL })
-        console.log('Redirecting to: ', GatewayPageURL)
-    });
+
+    try {
+        const apiResponse = await getSSLCz().init(data);
+        const gatewayPageUrl = apiResponse.GatewayPageURL;
+
+        if (!gatewayPageUrl) {
+            res.status(502).json({ success: false, message: 'Unable to start payment.' });
+            return;
+        }
+
+        res.json({ success: true, url: gatewayPageUrl });
+    } catch (error) {
+        console.error('Payment init error:', error);
+        res.status(502).json({ success: false, message: 'Unable to start payment.' });
+    }
+})
+
+//'http://localhost:3000/payment/success'
+
+paymentRouter.post('/success', async (req, res) => {
+    // console.log('success on server body' , req.body)
+
+    const { tran_id , val_id } = req.body;
+
+    const validationData = {
+        val_id
+    }
+
+   const validationRes = await getSSLCz().validate(validationData)
+
+  
+
+   if(validationRes.status === 'VALID') {
+    
+   }
+
+
+    res.redirect(`${process.env.CLIENT_URL}/payment/success`)
 })

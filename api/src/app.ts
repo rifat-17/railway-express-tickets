@@ -20,6 +20,10 @@ app.use(
 // Better Auth must receive the raw request stream, so mount it before express.json().
 app.all("/api/auth/{*any}", toNodeHandler(auth));
 
+// Parse URL-encoded bodies (as sent by HTML forms)
+app.use(express.urlencoded({ extended: true }));
+
+
 app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/v1", router);
