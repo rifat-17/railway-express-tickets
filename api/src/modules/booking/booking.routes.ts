@@ -1,9 +1,12 @@
 import { Router } from "express";
-import { requireAuth, requireRole } from "../identity/auth.middleware.ts";
-import { createBooking } from "./booking.controller.ts";
+import { requireAuth } from "../identity/auth.middleware.ts";
+import { createBooking, getBookingById } from "./booking.controller.ts";
 
 export const bookingRouter = Router();
 
-bookingRouter.use(requireAuth, requireRole("passenger"));
+// Booking ownership always comes from the session. Any authenticated user may
+// create a booking while the final role policy for booking is being decided.
+bookingRouter.use(requireAuth);
 
 bookingRouter.post("/", createBooking);
+bookingRouter.get("/:id", getBookingById);

@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import {
-  CheckCircle2,
   CircleAlert,
+  LoaderCircle,
   Mail,
   Phone,
   RotateCcw,
@@ -25,12 +26,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-export type CoachClass =
-  | "SNIGDHA"
-  | "AC_B"
-  | "AC_S"
-  | "S_CHAIR"
-  | "SHOVAN"
+export type CoachClass = "SNIGDHA" | "AC_B" | "AC_S" | "S_CHAIR" | "SHOVAN"
 
 export type PassengerGender = "male" | "female" | "other"
 
@@ -99,6 +95,8 @@ const SELECT_CLASS_NAME =
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_PATTERN = /^[+\d\s()-]{8,20}$/
 
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5001"
+
 function createInitialPassengers(
   count: number,
   initialName = ""
@@ -143,7 +141,11 @@ function validateBookingForm(
     const parsedAge = Number.parseInt(passenger.age, 10)
     if (!passenger.age.trim()) {
       itemErrors.age = "Enter age."
-    } else if (!Number.isFinite(parsedAge) || parsedAge < 1 || parsedAge > 120) {
+    } else if (
+      !Number.isFinite(parsedAge) ||
+      parsedAge < 1 ||
+      parsedAge > 120
+    ) {
       itemErrors.age = "Enter an age between 1 and 120."
     }
 
@@ -166,8 +168,8 @@ function validateBookingForm(
 function hasValidationErrors(errors: FormErrors): boolean {
   return Boolean(
     errors.contactEmail ||
-      errors.contactPhone ||
-      (errors.passengers && Object.keys(errors.passengers).length > 0)
+    errors.contactPhone ||
+    (errors.passengers && Object.keys(errors.passengers).length > 0)
   )
 }
 
@@ -181,16 +183,17 @@ export function BookingForm({
   passengers: passengerCount,
   initialPassengerName = "",
 }: BookingFormProps) {
+  const router = useRouter()
   const [coachClass, setCoachClass] = useState<CoachClass>("SNIGDHA")
   const [contactEmail, setContactEmail] = useState("")
   const [contactPhone, setContactPhone] = useState("")
   const [specialRequests, setSpecialRequests] = useState("")
-  const [passengerInputs, setPassengerInputs] = useState<BookingPassengerInput[]>(
-    () => createInitialPassengers(passengerCount, initialPassengerName)
-  )
+  const [passengerInputs, setPassengerInputs] = useState<
+    BookingPassengerInput[]
+  >(() => createInitialPassengers(passengerCount, initialPassengerName))
   const [errors, setErrors] = useState<FormErrors>({})
-  const [submittedBooking, setSubmittedBooking] =
-    useState<BookingFormPayload | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
   function updatePassenger(
     index: number,
@@ -233,11 +236,15 @@ export function BookingForm({
       createInitialPassengers(passengerCount, initialPassengerName)
     )
     setErrors({})
-    setSubmittedBooking(null)
+    setSubmitError(null)
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (submitting) {
+      return
+    }
 
     const validationErrors = validateBookingForm(
       contactEmail,
@@ -247,7 +254,7 @@ export function BookingForm({
 
     if (hasValidationErrors(validationErrors)) {
       setErrors(validationErrors)
-      setSubmittedBooking(null)
+      setSubmitError(null)
       return
     }
 
@@ -272,44 +279,63 @@ export function BookingForm({
     }
 
     setErrors({})
-    setSubmittedBooking(payload)
-    console.log("Booking form submitted:", payload)
+    setSubmitError(null)
+    setSubmitting(true)
+
+    try {
+      const response = await fetch(`${apiUrl}/api/v1/bookings`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      const result = (await response.json()) as {
+        success?: boolean
+        data?: { bookingId?: string; status?: string }
+        error?: {
+          message?: string
+          details?: Array<{ message?: string }>
+        }
+      }
+
+      if (!response.ok || !result.success || !result.data?.bookingId) {
+        const detail = result.error?.details?.find(
+          (item) => item.message
+        )?.message
+
+        setSubmitError(
+          detail ??
+            result.error?.message ??
+            "We couldn't save your booking. Please try again."
+        )
+        return
+      }
+
+      router.replace(`/payment/${result.data.bookingId}`)
+    } catch {
+      setSubmitError(
+        "We couldn't reach the booking service. Check your connection and try again."
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  const coachLabel =
-    COACH_CLASS_OPTIONS.find((option) => option.value === coachClass)?.label ??
-    coachClass
-
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      {submittedBooking ? (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      aria-busy={submitting}
+      className="space-y-6"
+    >
+      {submitError ? (
         <div
-          role="status"
-          className="rounded-2xl border border-signal/30 bg-signal-soft px-5 py-4 text-sm text-ink"
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-destructive/25 bg-danger-soft px-4 py-3.5 text-sm text-destructive"
         >
-          <div className="flex items-start gap-3">
-            <CheckCircle2
-              className="mt-0.5 size-5 shrink-0 text-signal"
-              aria-hidden="true"
-            />
-            <div className="space-y-1">
-              <p className="font-semibold text-ink">
-                Booking details captured (preview only — not saved to server yet)
-              </p>
-              <p className="text-ink-soft">
-                Contact:{" "}
-                <span className="font-medium text-ink">
-                  {submittedBooking.contactEmail}
-                </span>{" "}
-                · {submittedBooking.contactPhone} · Coach:{" "}
-                <span className="font-medium text-ink">{coachLabel}</span> ·{" "}
-                {submittedBooking.passengers.length}{" "}
-                {submittedBooking.passengers.length === 1
-                  ? "passenger"
-                  : "passengers"}
-              </p>
-            </div>
-          </div>
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>{submitError}</p>
         </div>
       ) : null}
 
@@ -417,7 +443,8 @@ export function BookingForm({
 
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="specialRequests">
-              Special Requests <span className="text-muted-foreground">(optional)</span>
+              Special Requests{" "}
+              <span className="text-muted-foreground">(optional)</span>
             </Label>
             <textarea
               id="specialRequests"
@@ -591,6 +618,7 @@ export function BookingForm({
             type="button"
             variant="outline"
             onClick={handleReset}
+            disabled={submitting}
             className="gap-1.5"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
@@ -599,9 +627,20 @@ export function BookingForm({
           <Button
             type="submit"
             size="lg"
+            disabled={submitting}
             className="h-11 rounded-xl bg-signal px-6 text-sm font-medium text-primary-foreground hover:bg-signal-deep"
           >
-            Continue booking
+            {submitting ? (
+              <>
+                <LoaderCircle
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
+                Saving booking…
+              </>
+            ) : (
+              "Save booking"
+            )}
           </Button>
         </CardFooter>
       </Card>

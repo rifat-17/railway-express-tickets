@@ -8,7 +8,9 @@ import {
   type IBookingPassenger,
 } from "./booking.model.ts";
 import {
+  BookingServiceError,
   createBooking as createBookingService,
+  getBookingById as getBookingByIdService,
   type CreateBookingInput,
 } from "./booking.service.ts";
 
@@ -53,6 +55,16 @@ function getAuthContext(res: Response): AuthContext | null {
     return null;
   }
   return authContext;
+}
+
+function handleControllerError(res: Response, error: unknown): void {
+  if (error instanceof BookingServiceError) {
+    sendError(res, error.statusCode, error.code, error.message);
+    return;
+  }
+
+  console.error("Booking controller error:", error);
+  sendError(res, 500, "INTERNAL_ERROR", "Unable to process booking request.");
 }
 
 function getTodayInDhaka(): string {
@@ -359,7 +371,36 @@ export async function createBooking(
       data: booking,
     });
   } catch (error) {
-    console.error("Booking controller error:", error);
-    sendError(res, 500, "INTERNAL_ERROR", "Unable to save booking right now.");
+    handleControllerError(res, error);
+  }
+}
+
+export async function getBookingById(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const authContext = getAuthContext(res);
+  if (!authContext) {
+    return;
+  }
+
+  const bookingId = req.params.id;
+  if (!bookingId || typeof bookingId !== "string") {
+    sendError(res, 400, "VALIDATION_ERROR", "Booking ID is required.");
+    return;
+  }
+
+  try {
+    const booking = await getBookingByIdService(
+      bookingId,
+      authContext.userId
+    );
+
+    res.status(200).json({
+      success: true,
+      data: booking,
+    });
+  } catch (error) {
+    handleControllerError(res, error);
   }
 }

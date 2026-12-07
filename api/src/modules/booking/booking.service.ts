@@ -9,6 +9,17 @@ import {
   type IBookingPassenger,
 } from "./booking.model.ts";
 
+export class BookingServiceError extends Error {
+  readonly statusCode: number;
+  readonly code: string;
+
+  constructor(statusCode: number, code: string, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
+
 export type CreateBookingInput = {
   userId: string;
   trainId: string;
@@ -64,4 +75,39 @@ export async function createBooking(
   const result = await bookingCollection.insertOne(doc);
 
   return toBookingDTO({ ...doc, _id: result.insertedId });
+}
+
+/**
+ * Loads one booking for its owner. Ownership is checked against the stored
+ * `userId` rather than trusting any client-supplied identifier.
+ */
+export async function getBookingById(
+  bookingId: string,
+  userId: string
+): Promise<BookingDTO> {
+  if (!/^[a-f\d]{24}$/i.test(bookingId)) {
+    throw new BookingServiceError(
+      400,
+      "VALIDATION_ERROR",
+      "Invalid booking ID."
+    );
+  }
+
+  const booking = await bookingCollection.findOne({
+    _id: new ObjectId(bookingId),
+  });
+
+  if (!booking) {
+    throw new BookingServiceError(404, "NOT_FOUND", "Booking not found.");
+  }
+
+  if (!booking.userId || booking.userId.toString() !== userId) {
+    throw new BookingServiceError(
+      403,
+      "FORBIDDEN",
+      "You do not have permission to access this booking."
+    );
+  }
+
+  return toBookingDTO(booking);
 }

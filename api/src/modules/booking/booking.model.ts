@@ -90,7 +90,7 @@ export type BookingPassengerDTO = {
 };
 
 export type BookingDTO = {
-  id: string;
+  bookingId: string;
   userId: string;
   trainId: string;
   trainNumber: string | null;
@@ -120,7 +120,7 @@ function toIsoOrNow(value?: Date | string): string {
 
 export function toBookingDTO(doc: IBooking): BookingDTO {
   return {
-    id: doc._id ? doc._id.toString() : "",
+    bookingId: doc._id ? doc._id.toString() : "",
     userId: doc.userId ? doc.userId.toString() : "",
     trainId: doc.trainId.toString(),
     trainNumber: doc.trainNumber ?? null,
