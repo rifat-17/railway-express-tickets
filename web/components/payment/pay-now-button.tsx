@@ -25,7 +25,10 @@ export function PayNowButton({ bookingId }: PayNowButtonProps) {
 
     try {
       const response = await fetch(`${apiUrl}/api/v1/payments/init`, {
+        method: "POST",
         credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId }),
       })
 
       const result = (await response.json()) as {
