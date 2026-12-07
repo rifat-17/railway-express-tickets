@@ -46,7 +46,7 @@ paymentRouter.get('/init' , (req,res) => {
          sslcz.init(data).then(apiResponse => {
         // Redirect the user to payment gateway
         let GatewayPageURL = apiResponse.GatewayPageURL
-        res.send({url : GatewayPageURL})
+        res.send({ success: true, url : GatewayPageURL })
         console.log('Redirecting to: ', GatewayPageURL)
     });
 })
