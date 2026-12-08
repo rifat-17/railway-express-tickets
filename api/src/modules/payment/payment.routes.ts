@@ -52,7 +52,8 @@ paymentRouter.post('/init', async (req, res) => {
         total_amount: totalAmount,
         currency: 'BDT',
         tran_id: tranId, // unique for every payment attempt
-        success_url: `${process.env.CLIENT_URL}/api/v1/payment/success`,
+        value_a: bookingId, // returned by SSLCommerz on validation
+        success_url: `${req.protocol}://${req.get('host')}/api/v1/payments/success`,
         fail_url: `${process.env.CLIENT_URL}/api/v1/payment/failure`,
         cancel_url: `${process.env.CLIENT_URL}/api/v1/payment/cancel`,
         ipn_url: `${process.env.CLIENT_URL}/api/v1/payment/ipn`,
@@ -100,22 +101,36 @@ paymentRouter.post('/init', async (req, res) => {
 //'http://localhost:3000/payment/success'
 
 paymentRouter.post('/success', async (req, res) => {
-    // console.log('success on server body' , req.body)
+    const clientUrl = process.env.CLIENT_URL;
+    const { val_id, value_a } = req.body;
 
-    const { tran_id , val_id } = req.body;
+    try {
+        const validationRes = await getSSLCz().validate({ val_id });
 
-    const validationData = {
-        val_id
+        if (validationRes.status !== 'VALID' && validationRes.status !== 'VALIDATED') {
+            res.redirect(`${clientUrl}/payment/failure`);
+            return;
+        }
+
+        // value_a is the bookingId sent during init; prefer the value returned
+        // by the validation API over the browser redirect payload.
+        const bookingId = validationRes.value_a || value_a;
+
+        if (typeof bookingId !== 'string' || !/^[a-f\d]{24}$/i.test(bookingId)) {
+            res.redirect(`${clientUrl}/payment/failure`);
+            return;
+        }
+
+        const result = await bookingCollection.updateOne(
+            { _id: new ObjectId(bookingId) },
+            { $set: { status: 'paid', updatedAt: new Date() } }
+        );
+
+        res.redirect(
+            `${clientUrl}/payment/${result.matchedCount > 0 ? 'success' : 'failure'}`
+        );
+    } catch (error) {
+        console.error('Payment success error:', error);
+        res.redirect(`${clientUrl}/payment/failure`);
     }
-
-   const validationRes = await getSSLCz().validate(validationData)
-
-  
-
-   if(validationRes.status === 'VALID') {
-    
-   }
-
-
-    res.redirect(`${process.env.CLIENT_URL}/payment/success`)
 })

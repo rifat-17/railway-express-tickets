@@ -1,7 +1,7 @@
 import { ObjectId } from "mongodb";
 import { db } from "../../config/db.ts";
 
-export type BookingStatus = "unpaid";
+export type BookingStatus = "unpaid" | "paid";
 
 export type CoachClass = "SNIGDHA" | "AC_B" | "AC_S" | "S_CHAIR" | "SHOVAN";
 
@@ -139,7 +139,7 @@ export function toBookingDTO(doc: IBooking): BookingDTO {
       idType: passenger.idType,
       idNumber: passenger.idNumber,
     })),
-    status: "unpaid",
+    status: doc.status === "paid" ? "paid" : "unpaid",
     createdAt: toIsoOrNow(doc.createdAt),
     updatedAt: toIsoOrNow(doc.updatedAt),
   };
