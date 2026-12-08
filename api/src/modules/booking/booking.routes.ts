@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { requireAuth } from "../identity/auth.middleware.ts";
-import { createBooking, getBookingById } from "./booking.controller.ts";
+import {
+  createBooking,
+  getBookingById,
+  getMyBookings,
+} from "./booking.controller.ts";
 
 export const bookingRouter = Router();
 
@@ -8,5 +12,6 @@ export const bookingRouter = Router();
 // create a booking while the final role policy for booking is being decided.
 bookingRouter.use(requireAuth);
 
+bookingRouter.get("/", getMyBookings);
 bookingRouter.post("/", createBooking);
 bookingRouter.get("/:id", getBookingById);

@@ -111,3 +111,17 @@ export async function getBookingById(
 
   return toBookingDTO(booking);
 }
+
+/**
+ * Loads every booking owned by the given authenticated user.
+ */
+export async function getBookingsByUser(
+  userId: string
+): Promise<BookingDTO[]> {
+  const bookings = await bookingCollection
+    .find({ userId: toUserId(userId) })
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  return bookings.map(toBookingDTO);
+}

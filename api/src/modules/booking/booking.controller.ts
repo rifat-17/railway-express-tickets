@@ -11,6 +11,7 @@ import {
   BookingServiceError,
   createBooking as createBookingService,
   getBookingById as getBookingByIdService,
+  getBookingsByUser as getBookingsByUserService,
   type CreateBookingInput,
 } from "./booking.service.ts";
 
@@ -399,6 +400,27 @@ export async function getBookingById(
     res.status(200).json({
       success: true,
       data: booking,
+    });
+  } catch (error) {
+    handleControllerError(res, error);
+  }
+}
+
+export async function getMyBookings(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  const authContext = getAuthContext(res);
+  if (!authContext) {
+    return;
+  }
+
+  try {
+    const bookings = await getBookingsByUserService(authContext.userId);
+
+    res.status(200).json({
+      success: true,
+      data: bookings,
     });
   } catch (error) {
     handleControllerError(res, error);

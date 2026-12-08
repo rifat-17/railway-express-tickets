@@ -6,6 +6,7 @@ import {
   Eye,
   Pencil,
   Plus,
+  Ticket,
   TrainFront,
   Trash2,
 } from "lucide-react"
@@ -90,7 +91,11 @@ export function OperatorTrainsList({
         {initialTrains.length === 0 ? (
           <CardContent className="px-6 py-14 text-center">
             <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-signal-soft text-signal">
-              <TrainFront className="size-6" strokeWidth={1.7} aria-hidden="true" />
+              <TrainFront
+                className="size-6"
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
             </span>
             <h2 className="mt-4 font-display text-base font-semibold text-ink">
               No trains registered yet
@@ -153,6 +158,16 @@ export function OperatorTrainsList({
 
                 {/* Placeholder actions: details, update, delete (not implemented yet) */}
                 <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                  <Link
+                    href={`/dashboard/operator/trains/${train.id}/tickets`}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "h-8 gap-1.5 rounded-lg px-2.5"
+                    )}
+                  >
+                    <Ticket className="size-3.5" aria-hidden="true" />
+                    Tickets
+                  </Link>
                   <Button
                     type="button"
                     variant="outline"
