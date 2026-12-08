@@ -11,6 +11,7 @@ import {
   BookingServiceError,
   createBooking as createBookingService,
   getBookingById as getBookingByIdService,
+  getBookingsByTrain as getBookingsByTrainService,
   getBookingsByUser as getBookingsByUserService,
   type CreateBookingInput,
 } from "./booking.service.ts";
@@ -417,6 +418,28 @@ export async function getMyBookings(
 
   try {
     const bookings = await getBookingsByUserService(authContext.userId);
+
+    res.status(200).json({
+      success: true,
+      data: bookings,
+    });
+  } catch (error) {
+    handleControllerError(res, error);
+  }
+}
+
+export async function getTrainBookings(
+  req: Request,
+  res: Response
+): Promise<void> {
+  const trainId = req.params.trainId;
+  if (!trainId || typeof trainId !== "string") {
+    sendError(res, 400, "VALIDATION_ERROR", "Train ID is required.");
+    return;
+  }
+
+  try {
+    const bookings = await getBookingsByTrainService(trainId);
 
     res.status(200).json({
       success: true,

@@ -125,3 +125,22 @@ export async function getBookingsByUser(
 
   return bookings.map(toBookingDTO);
 }
+
+/**
+ * Loads every booking made against one train. The train ID is validated here
+ * so a malformed identifier never reaches the database query.
+ */
+export async function getBookingsByTrain(
+  trainId: string
+): Promise<BookingDTO[]> {
+  if (!/^[a-f\d]{24}$/i.test(trainId)) {
+    throw new BookingServiceError(400, "VALIDATION_ERROR", "Invalid train ID.");
+  }
+
+  const bookings = await bookingCollection
+    .find({ trainId: new ObjectId(trainId) })
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  return bookings.map(toBookingDTO);
+}
