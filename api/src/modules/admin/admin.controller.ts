@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import {
+  getOverview as getOverviewService,
   isValidRole,
   listUsers as listUsersService,
   updateUserRole as updateUserRoleService,
@@ -62,6 +63,29 @@ export async function listUsers(req: Request, res: Response): Promise<void> {
       error: {
         code: "INTERNAL_ERROR",
         message: "Unable to load users right now.",
+      },
+    });
+  }
+}
+
+export async function getOverview(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const overview = await getOverviewService();
+
+    res.status(200).json({
+      success: true,
+      data: overview,
+    });
+  } catch (error) {
+    console.error("Failed to load admin overview:", error);
+    res.status(500).json({
+      success: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Unable to load the dashboard overview right now.",
       },
     });
   }

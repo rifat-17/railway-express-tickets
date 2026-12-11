@@ -91,6 +91,12 @@ const navGroups: NavGroup[] = [
     title: "Administration",
     items: [
       {
+        label: "Overview",
+        href: "/dashboard/admin",
+        icon: LayoutDashboard,
+        roles: ["admin"],
+      },
+      {
         label: "Stations",
         href: "/dashboard/admin/stations",
         icon: MapPin,
@@ -107,8 +113,10 @@ const navGroups: NavGroup[] = [
 ]
 
 function isActivePath(pathname: string, href: string): boolean {
-  if (href === "/dashboard") {
-    return pathname === "/dashboard"
+  // These routes own their whole subtree, so child pages must not keep them
+  // highlighted as the active section.
+  if (href === "/dashboard" || href === "/dashboard/admin") {
+    return pathname === href
   }
 
   return pathname === href || pathname.startsWith(`${href}/`)

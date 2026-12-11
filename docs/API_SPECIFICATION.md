@@ -1516,6 +1516,93 @@ Redirects to `https://railway-express.com/checkout/:bookingId?error=payment_canc
 
 ---
 
+### 9.7 Admin Dashboard Overview
+
+- **Method:** `GET`
+- **URL:** `/api/v1/admin/overview`
+- **Access:** Authenticated (`admin` only)
+- **Description:** Returns aggregated platform stats for the admin dashboard: account and inventory totals, payment revenue by status, booking distributions, and the most recent bookings. Each section is a small `$group` aggregation; the booking sections share a single `$facet`.
+
+#### Query Parameters
+
+None.
+
+#### Success Response (`200 OK`)
+```json
+{
+  "success": true,
+  "data": {
+    "totals": {
+      "users": 7,
+      "trains": 25,
+      "bookings": 5,
+      "passengers": 5,
+      "paidBookings": 0,
+      "unpaidBookings": 5
+    },
+    "revenue": {
+      "currency": "BDT",
+      "collected": 1500,
+      "pending": 2200,
+      "failed": 1800,
+      "refunded": 0
+    },
+    "usersByRole": [
+      { "role": "passenger", "count": 5 },
+      { "role": "operator", "count": 1 },
+      { "role": "admin", "count": 1 }
+    ],
+    "trainsByStatus": [
+      { "status": "active", "count": 23 },
+      { "status": "inactive", "count": 2 }
+    ],
+    "bookingsByStatus": [
+      { "status": "unpaid", "bookings": 5, "passengers": 5 }
+    ],
+    "bookingsByCoachClass": [
+      { "coachClass": "SNIGDHA", "bookings": 2, "passengers": 2 },
+      { "coachClass": "AC_B", "bookings": 1, "passengers": 1 }
+    ],
+    "topRoutes": [
+      { "from": "DHK", "to": "CTG", "bookings": 5, "passengers": 5 }
+    ],
+    "paymentsByStatus": [
+      { "status": "success", "attempts": 1, "amount": 1500 },
+      { "status": "pending", "attempts": 1, "amount": 2200 },
+      { "status": "failed", "attempts": 1, "amount": 1800 }
+    ],
+    "recentBookings": [
+      {
+        "id": "6749bbbbbbbbbbbbbbbbbb01",
+        "userName": "Tanvir Hasan",
+        "trainNumber": "711",
+        "trainName": "Padma Express",
+        "from": "DHK",
+        "to": "CTG",
+        "date": "2026-12-08",
+        "coachClass": "SNIGDHA",
+        "status": "unpaid",
+        "passengerCount": 1,
+        "createdAt": "2026-12-07T11:08:47.162Z"
+      }
+    ]
+  }
+}
+```
+
+#### Field Notes
+- `revenue.collected` sums `payments.amount` for `success` payments; `pending` covers `pending` and `processing`; `failed` covers `failed` and `cancelled`. `payments.amount` is currently stored in whole BDT.
+- `bookingsByStatus`, `bookingsByCoachClass`, and `topRoutes` count the stored booking status (`unpaid` or `paid`) and the number of passengers embedded in each booking.
+- `topRoutes` is limited to the five busiest `from`/`to` pairs.
+- `recentBookings` is limited to the five most recently created bookings.
+
+#### Errors
+- `401 UNAUTHORIZED`: No active session.
+- `403 FORBIDDEN`: Caller is not an Administrator.
+- `500 INTERNAL_ERROR`: Aggregation failed.
+
+---
+
 ## 10. Health & Readiness Endpoints (`/api/health`)
 
 ### 10.1 Liveness Probe
@@ -1590,6 +1677,7 @@ Redirects to `https://railway-express.com/checkout/:bookingId?error=payment_canc
 | `GET` | `/api/v1/operator/trips/:id/occupancy` | Operator / Admin | View segment-level occupancy breakdown |
 | `GET` | `/api/v1/operator/trips/:id/bookings` | Operator / Admin | View passenger booking manifest for trip |
 | **Administration** | | | |
+| `GET` | `/api/v1/admin/overview` | Admin | Aggregated dashboard stats and recent bookings |
 | `POST` | `/api/v1/admin/stations` | Admin | Create new railway station |
 | `PATCH` | `/api/v1/admin/stations/:id` | Admin | Update station details or active flag |
 | `GET` | `/api/v1/admin/users` | Admin | List users across platform |
